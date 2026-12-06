@@ -323,7 +323,7 @@ public class HttpResource implements Closeable
 			open();
 			final OutputStream os=socket.getOutputStream();
 			os.write(getString.toString().getBytes());
-			final BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), Helpers.CODING_M3U));
+			final BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), Helpers.CODING_UTF8));
 			readHeaders(reader);
 			// if the resource moved, re-read at new location
 			if (isMoved() && newLocation!=null)

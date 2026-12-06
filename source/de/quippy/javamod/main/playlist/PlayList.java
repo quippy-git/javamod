@@ -1032,7 +1032,7 @@ public class PlayList
 			BufferedReader br = null;
 			try
 			{
-				br = new BufferedReader(new InputStreamReader(url.openStream(), (readM3U8)?Helpers.CODING_UTF8:Helpers.CODING_M3U));
+				br = new BufferedReader((readM3U8)?new InputStreamReader(url.openStream(), Helpers.CODING_UTF8):Helpers.openTextfileStream(url));
 				String line = Helpers.EMPTY_STING;
 				while (line!=null && line.isEmpty()) line = br.readLine().trim();
 				if (line!=null)

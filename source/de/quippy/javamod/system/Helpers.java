@@ -24,6 +24,7 @@ package de.quippy.javamod.system;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.DisplayMode;
 import java.awt.Font;
 import java.awt.GraphicsConfiguration;
@@ -31,6 +32,8 @@ import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.Insets;
+import java.awt.Point;
+import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.dnd.DnDConstants;
@@ -45,6 +48,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.PushbackInputStream;
 import java.io.Reader;
 import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
@@ -54,6 +58,10 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLDecoder;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -414,9 +422,9 @@ public class Helpers
 	 * @param centerThis
 	 * @return
 	 */
-    public static java.awt.Point getFrameCenteredLocation(final java.awt.Component centerThis, final Component parent)
+    public static Point getFrameCenteredLocation(final Component centerThis, final Component parent)
 	{
-    	final java.awt.Dimension screenSize = (parent==null)?java.awt.Toolkit.getDefaultToolkit().getScreenSize():parent.getSize();
+    	final Dimension screenSize = (parent==null)?Toolkit.getDefaultToolkit().getScreenSize():parent.getSize();
 
 		int x = (screenSize.width - centerThis.getWidth()) >> 1;
 		int y = (screenSize.height - centerThis.getHeight()) >> 1;
@@ -429,7 +437,7 @@ public class Helpers
 		if (x<0) x=0;
 		if (y<0) y=0;
 
-		return new java.awt.Point(x, y);
+		return new Point(x, y);
 	}
     /**
      * @since 25.01.2022
@@ -576,6 +584,91 @@ public class Helpers
 			dtde.dropComplete(handled);
 		}
 		return files;
+	}
+	/**
+	 * Will verify if a stream is UTF-8 or not. If is UTF-8 and contains BOM,
+	 * skip that BOM.
+	 * If a text file can be decoded with UTF-8, it can be a false positive with
+	 * UTF-8 character encoding on purpose (two separate characters). Without
+	 * BOM we cannot say! 
+	 * @since 04.12.2026
+	 * @param url
+	 * @return the input stream to the resource
+	 * @throws IOException
+	 */
+	public static InputStreamReader openTextfileStream(final URL url) throws IOException
+	{
+		// Check for a BOM
+		PushbackInputStream in = null;
+		boolean hasBOM = false;
+		try
+		{
+			in = new PushbackInputStream(url.openStream(), 3);
+			hasBOM = (in.read()&0xFF)==0xEF && (in.read()&0xFF)==0xBB && (in.read()&0xFF)==0xBF;
+			in.close(); in = null;
+		}
+		catch (IOException | RuntimeException ex)
+		{
+			hasBOM = false;
+		}
+		finally
+		{
+			if (in!=null) try { in.close(); } catch (IOException ignored) { /* NOOP */ }
+		}
+
+		// Now verify the whole file if readable with UTF-8
+		// which it is definitely if BOM is present
+		boolean isUTF8 = hasBOM;
+		if (!hasBOM) // without BOM, verify whole file
+		{
+			Reader reader = null;
+			try
+			{
+				final CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
+						.onMalformedInput(CodingErrorAction.REPORT)
+						.onUnmappableCharacter(CodingErrorAction.REPORT);
+				reader = new BufferedReader(new InputStreamReader(url.openStream(), decoder));
+				while (reader.read()!=-1) { /* Only validation, nothing is kept */ }
+				reader.close(); reader = null;
+
+				isUTF8 = true;
+			}
+			catch (CharacterCodingException e)
+			{
+				isUTF8 = false;
+			}
+			finally
+			{
+				if (reader!=null) try { reader.close(); } catch (IOException ignored) { /* NOOP */ }
+			}
+		}
+
+		// Now open accordingly and skip BOM again
+		if (isUTF8)
+		{
+			InputStream input = null;
+			try
+			{
+				input = url.openStream();
+				if (hasBOM)
+				{
+				    if ((input.read()&0xFF)!=0xEF || (input.read()&0xFF)!=0xBB || (input.read()&0xFF)!=0xBF)
+			        {
+				    	// Huh?! This should not happen. But do we want to throw an exception or just reopen it?
+				    	//input.close(); input = url.openStream();
+			            throw new IOException("File changed - UTF-8 BOM is suddenly missing");
+			        }
+				}
+			    final InputStreamReader result = new InputStreamReader(input, Helpers.CODING_UTF8);
+				input = null; // to delegate close action to caller and do not close in finally block, as we are fine!  
+				return result;
+			}
+			finally
+			{
+				if (input!=null) try { input.close(); } catch (IOException ignored) { /* NOOP */ }
+			}
+		}
+		return new InputStreamReader(url.openStream(), Helpers.CODING_M3U);
 	}
 	/**
 	 * Compares to URLs and returns true, if they are equal and OK. This is done via
@@ -1053,7 +1146,7 @@ public class Helpers
 	 * @return
 	 * @since 23.03.2011
 	 */
-	public static FileChooserResult selectFileNameFor(final java.awt.Component parent, final String showDir, final String action, final FileFilter[] filter, final boolean acceptAllFiles, final int type, final boolean multiFileSelection, final boolean directoryOnly)
+	public static FileChooserResult selectFileNameFor(final Component parent, final String showDir, final String action, final FileFilter[] filter, final boolean acceptAllFiles, final int type, final boolean multiFileSelection, final boolean directoryOnly)
 	{
 		String dir = (showDir==null)?HOMEDIR:showDir;
 		// Try to work with URL - map "dir" to a local File
@@ -1101,7 +1194,7 @@ public class Helpers
 	 * @param location
 	 * @return a string representing the point class
 	 */
-	public static String getStringFromPoint(final java.awt.Point location)
+	public static String getStringFromPoint(final Point location)
 	{
 		return ((new StringBuilder()).append((int)location.getX()).append('x').append((int)location.getY())).toString();
 	}
@@ -1110,19 +1203,19 @@ public class Helpers
 	 * @param point
 	 * @return a Point class from the string
 	 */
-	public static java.awt.Point getPointFromString(final String point)
+	public static Point getPointFromString(final String point)
 	{
 		final int xIndex = point.indexOf('x');
 		final String x = point.substring(0, xIndex);
 		final String y = point.substring(xIndex+1);
-		return new java.awt.Point(Integer.parseInt(x), Integer.parseInt(y));
+		return new Point(Integer.parseInt(x), Integer.parseInt(y));
 	}
 	/**
 	 * @since 05.01.2008
 	 * @param location
 	 * @return a string representing the point class
 	 */
-	public static String getStringFromDimension(final java.awt.Dimension dimension)
+	public static String getStringFromDimension(final Dimension dimension)
 	{
 		return ((new StringBuilder()).append((int)dimension.getWidth()).append('x').append((int)dimension.getHeight())).toString();
 	}
@@ -1131,19 +1224,19 @@ public class Helpers
 	 * @param point
 	 * @return a Point class from the string
 	 */
-	public static java.awt.Dimension getDimensionFromString(final String dimension)
+	public static Dimension getDimensionFromString(final String dimension)
 	{
 		final int xIndex = dimension.indexOf('x');
 		final String width = dimension.substring(0, xIndex);
 		final String height = dimension.substring(xIndex+1);
-		return new java.awt.Dimension(Integer.parseInt(width), Integer.parseInt(height));
+		return new Dimension(Integer.parseInt(width), Integer.parseInt(height));
 	}
 	/**
 	 * @since 12.07.2009
 	 * @param insets
 	 * @return
 	 */
-	public static java.awt.Insets getInsetsFromString(final String insets)
+	public static Insets getInsetsFromString(final String insets)
 	{
 		final StringTokenizer tok = new StringTokenizer(insets, ",");
 		final int left = Integer.parseInt(tok.nextToken().trim());
@@ -1157,7 +1250,7 @@ public class Helpers
 	 * @param color
 	 * @return
 	 */
-	public static java.awt.Color getColorFromString(final String color)
+	public static Color getColorFromString(final String color)
 	{
 		final StringTokenizer tok = new StringTokenizer(color, ",");
 		final int r = Integer.parseInt(tok.nextToken().trim());
