@@ -31,6 +31,7 @@ package de.quippy.mp3.decoder;
 public class Decoder implements DecoderErrors
 {
 	static private final Params DEFAULT_PARAMS = new Params();
+	public static final int MP3_DECODER_DELAY = 528 + 1;
 
 	/**
 	 * The Bistream from which the MPEG audio frames are read.
@@ -135,17 +136,11 @@ public class Decoder implements DecoderErrors
 	{
 		try
 		{
-			if (!initialized)
-			{
-				initialize(header);
-			}
-
-			final int layer = header.layer();
+			if (!initialized) initialize(header);
 
 			output.clear_buffer();
 
-			final FrameDecoder decoder = retrieveDecoder(header, stream, layer);
-
+			final FrameDecoder decoder = retrieveDecoder(header, stream, header.layer());
 			decoder.decodeFrame();
 
 			output.write_buffer(1);
@@ -157,7 +152,29 @@ public class Decoder implements DecoderErrors
 
 		return output;
 	}
+	/**
+	 * Decodes one frame from an MPEG audio bitstream. ONLY FOR SEEKING
+	 * Does not decode sample data
+	 *
+	 * @param header		The header describing the frame to decode.
+	 * @param bitstream		The bistream that provides the bits for the body of the frame.
+	 *
+	 */
+	public void decodeReservoir(final Header header, final Bitstream stream)
+		    throws DecoderException
+		{
+		    try
+		    {
+		        if (!initialized) initialize(header);
 
+		        final FrameDecoder decoder = retrieveDecoder(header, stream, header.layer());
+		        decoder.decodeReservoir();
+		    }
+		    catch (final RuntimeException ex)
+		    {
+				// UUPS - this frame seems to be corrupt - let's continue to the next one
+		    }
+		}
 	/**
 	 * Changes the output buffer. This will take effect the next time
 	 * decodeFrame() is called.

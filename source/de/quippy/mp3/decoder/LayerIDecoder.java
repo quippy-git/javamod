@@ -58,8 +58,6 @@ class LayerIDecoder implements FrameDecoder
 
 	}
 
-
-
 	@Override
 	public void decodeFrame()
 	{
@@ -76,10 +74,14 @@ class LayerIDecoder implements FrameDecoder
 	    if ((crc != null) || header.checksum_ok())
   		{
 			readScaleFactors();
-
 			readSampleData();
 		}
+	}
 
+	@Override
+	public void decodeReservoir()
+	{
+		// No-Op for Layer I and Layer II
 	}
 
 	protected void createSubbands()

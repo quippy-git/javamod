@@ -65,7 +65,7 @@ public class GaplessSoundOutputStreamImpl extends SoundOutputStreamImpl
 	{
 		try
 		{
-			if (audioFormat!=null && (sourceLine==null || (sourceLine != null && !sourceLine.getFormat().matches(audioFormat))))
+			if (audioFormat!=null && (sourceLine==null || (sourceLine!=null && !sourceLine.getFormat().matches(audioFormat))))
 			{
 				super.openSourceLine();
 			}
@@ -127,7 +127,7 @@ public class GaplessSoundOutputStreamImpl extends SoundOutputStreamImpl
 	@Override
 	public synchronized void changeAudioFormatTo(final AudioFormat newAudioFormat)
 	{
-		if (audioFormat == null || !audioFormat.matches(newAudioFormat))
+		if (audioFormat==null || !audioFormat.matches(newAudioFormat))
 		{
 			super.changeAudioFormatTo(newAudioFormat);
 		}

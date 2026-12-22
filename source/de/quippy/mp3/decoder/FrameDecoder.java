@@ -34,5 +34,9 @@ public interface FrameDecoder
 	 * Decodes one frame of MPEG audio.
 	 */
 	public void decodeFrame();
-
+	/**
+	 * Reads frame data and updates decoder state without
+	 * generating PCM output.
+	 */
+	public void decodeReservoir();
 }

@@ -265,19 +265,25 @@ final class LayerIIIDecoder implements FrameDecoder
 	@Override
 	public void decodeFrame()
 	{
-		decode();
+		decode(true);
 	}
 
-	/**
-	 * Decode one frame, filling the buffer with the output samples.
-	 */
+	@Override
+	public void decodeReservoir()
+	{
+		decode(false);
+	}
+
 
 	// subband samples are buffered and passed to the
 	// SynthesisFilter in one go.
 	private final float[] samples1 = new float[32];
 	private final float[] samples2 = new float[32];
 
-	public void decode()
+	/**
+	 * Decode one frame, filling the buffer with the output samples.
+	 */
+	public void decode(final boolean decodeSampleData)
 	{
 		final int nSlots = header.slots();
 		int flush_main;
@@ -314,6 +320,20 @@ final class LayerIIIDecoder implements FrameDecoder
 		for (; bytes_to_discard > 0; bytes_to_discard--)
 			br.hgetbits(8);
 
+		// If we want to seek and do a fast forward, this is enough to
+		// at least generate all states
+		if (!decodeSampleData)
+		{
+		    for (gr = 0; gr < max_gr; gr++)
+		    {
+		        for (ch = 0; ch < channels; ch++)
+		        {
+		            br.hgetbits(si.ch[ch].gr[gr].part2_3_length);
+		        }
+		    }
+		    return;
+		}
+		
 		for (gr = 0; gr < max_gr; gr++)
 		{
 

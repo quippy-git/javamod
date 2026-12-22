@@ -1,4 +1,4 @@
-# JavaMod V3.9.8
+# JavaMod V3.9.9
 JavaMod - a java based multimedia player for Protracker, Fast Tracker, 
 Impulse Tracker, Scream Tracker and other mod files plus
 SID, MP3, WAV, OGG, APE, FLAC, MIDI, AdLib ROL-Files (OPL), ...
@@ -59,15 +59,15 @@ JavaMod incorporates modified versions of the following libraries:
 
 ## Known issues:
 * With PulseAudio: 
-  * gapless audio streams do not work if SourceLine Buffers drain out
-  * scrambled sound (especially with PipeWire)
+	* gapless audio streams do not work if SourceLine Buffers drain out
+	* scrambled sound (especially with PipeWire)
 * With KDE:
-  * JDialogs, when set visible, will not come to front
-  * and Wayland:
-    * TrayIcon technology not implemented in JAVA. Please deactivate
-      TrayIcons with KDE or Wayland - if others (like ICEWM) have the same topic
-      is not tested
-    * Dialogs have a saved location, but move around nevertheless
+	* JDialogs, when set visible, will not come to front
+	* and Wayland:
+    	* TrayIcon technology not implemented in JAVA. Please deactivate
+		  TrayIcons with KDE or Wayland - if others (like ICEWM) have the same topic
+		  is not tested
+		* Dialogs have a saved location, but move around nevertheless
 * Tray Icon: mouse wheel (volume control) & keyboard shortcuts do not work
   because of Java TrayIcon using xembed instead of SNI, TrayIcon events like
   mouse clicks are not reaching the application. There is no suitable workaround 
@@ -81,13 +81,25 @@ JavaMod incorporates modified versions of the following libraries:
 * optimize recognition of different trackers - for whatever that is worth it
   (already quite good at it - but there are still wrong recognitions)
 * Quad Speaker mixing (rear speakers)
-* + LongList:
-  * AdLib/OPL with Mods
-  * WavPack and MusePack support
-  * MO3 support
-  * read from 7z archives
-  * support external saved samples (needs MP3, FLAC, ... loading)
+* LongList:
+	* AdLib/OPL with Mods
+	* WavPack and MusePack support
+	* MO3 support
+	* read from 7z archives
+	* support external saved samples (needs MP3, FLAC, ... loading)
 
+## New in Version 3.9.9
+* FIX: Reading LAME header to use Lame's encoded Delay and Padding for gapless
+       audio streaming. Also - in that case that is set - considering
+       MP3_DECODER_DELAY with 528 (+1) samples for decoder warm up.
+       We do not send those samples - they need skipping.
+* FIX: Seeking with MP3s did not decode any frame - that lead to noise when
+       setting up from target position again. Introduced decodeReservoir to
+       do simple calculations and keeping tables up-to-date without generating
+       samples to gain speed.
+* NEW: consider X-Loudness Flag with MP3 ICY Streams and normalize to target
+       of -14db
+  
 ## New in Version 3.9.8
 Fixes suggested by Adam Waldenberg (many thanks)
 * FIX: Sample swap with MODs in mixChannelIntoBuffers did not properly (re)set
@@ -118,6 +130,7 @@ Fixes suggested by Adam Waldenberg (many thanks)
        with PitchEnvelopes being processed on an NNA-Channel
 * NEW: "ring out" at ProTracker F00 - stop mod. ProTracker does not shut down
        Paula and samples play till end (or loop)
+
 Own Fixes:
 * FIX: Re-Loading the same file did nothing (because of caching URL) even when
        file was changed. Now last modification time stamp is also verified
@@ -194,10 +207,10 @@ Own Fixes:
 * NEW: MIDI Data (XM, IT, MPTM), Midi Macros, all loaded, interpreted and send
        to a selected MIDI device.
        Remarks:
-       - Select a MIDI device in the MOD config dialog. The MIDI-device for
-         MIDI playback is handled separately.
-       - With Gervill you can select a soundfont SF2-File
-       - Gervill is not quite good at time sync
+	   - Select a MIDI device in the MOD config dialog. The MIDI-device for
+	     MIDI playback is handled separately.
+	   - With Gervill you can select a soundfont SF2-File
+	   - Gervill is not quite good at time sync
 * NEW: Instrument Dialog got some fancy sliders for some values plus nice
        tooltip texts
 

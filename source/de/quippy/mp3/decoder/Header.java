@@ -86,11 +86,13 @@ public final class Header
 	private int				h_sample_frequency;
 	private int				h_number_of_subbands, h_intensity_stereo_bound;
 	private boolean			h_copyright, h_original;
-	private boolean			h_vbr, h_vbr_info;
+	private boolean			h_vbr, h_vbr_info, h_has_LAME_header;
 	private int				h_vbr_frames;
 	private int				h_vbr_scale;
 	private int				h_vbr_bytes;
 	private byte[]			h_vbr_toc;
+	private int				h_encoder_delay = -1;
+	private int 			h_encoder_padding = -1;
 
 	private byte			syncmode = Bitstream.INITIAL_SYNC;
 	private Crc16			crc;
@@ -315,6 +317,23 @@ public final class Header
 					length += 4;
 				}
 				//System.out.println("VBR:"+xing+" Frames:"+ h_vbr_frames +" Size:"+h_vbr_bytes);
+
+				// Read LAME gapless information.
+				final int lameOffset = offset + length;
+				if (lameOffset+24 <= firstframe.length) // Space left for LAME header?
+				{
+					final int LAME = (firstframe[lameOffset]<<24)&0xFF000000 | (firstframe[lameOffset+1]<<16)&0x00FF0000 | (firstframe[lameOffset+2]<<8)&0x0000FF00 | firstframe[lameOffset+3]&0x000000FF;
+					if (LAME==0x4C414D45) // LAME header found?
+					{
+					    final int delayByte1 =  firstframe[lameOffset+21]&0xFF;
+					    final int delayByte2 =  firstframe[lameOffset+22]&0xFF;
+					    final int paddingByte = firstframe[lameOffset+23]&0xFF;
+	
+					    h_encoder_delay = (delayByte1<<4) | (delayByte2>>4);
+					    h_encoder_padding = ((delayByte2&0x0F)<<8) | paddingByte;
+						h_has_LAME_header = true;
+					}
+				}
 			}
 		}
 		catch (final ArrayIndexOutOfBoundsException e)
@@ -740,5 +759,30 @@ public final class Header
 				return "MPEG-2.5 LSF";
 		}
 		return null;
+	}
+	/**
+	 * @since 21.12.2026
+	 * @return the LAME header encoder delay
+	 */
+	public int getEncoderDelay()
+	{
+	    return h_encoder_delay;
+	}
+
+	/**
+	 * @since 21.12.2026
+	 * @return the LAME header encoder padding	
+	 */
+	public int getEncoderPadding()
+	{
+	    return h_encoder_padding;
+	}
+	/**
+	 * @since 21.12.2026
+	 * @return
+	 */
+	public boolean hasLAMEheader()
+	{
+	    return h_has_LAME_header;
 	}
 }

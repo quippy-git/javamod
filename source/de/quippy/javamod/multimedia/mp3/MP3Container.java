@@ -275,11 +275,11 @@ public class MP3Container extends MultimediaContainer implements TagParseListene
 					fireMultimediaContainerEvent(new MultimediaContainerEvent(this, MultimediaContainerEvent.SONG_NAME_CHANGED, currentSongName.trim()));
 			}
 
-//			if (tag.getName().equalsIgnoreCase(MP3StreamInfoPanel.LOUDNESS))
-//			{
-//				final String loudness = tag.getValue();
-//				if (currentMixer!=null && loudness!=null) currentMixer.setLoudness(Double.parseDouble(loudness));
-//			}
+			if (tag.getName().equalsIgnoreCase(MP3StreamInfoPanel.LOUDNESS))
+			{
+				final String loudness = tag.getValue();
+				if (currentMixer!=null && loudness!=null) currentMixer.setLoudness(Double.parseDouble(loudness));
+			}
 		}
 	}
 	/**
